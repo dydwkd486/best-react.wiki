@@ -155,6 +155,7 @@ export default function Places({
   );
 }
 ```
+- 위와 같이 isLoading 매개변수를 추가하고 false일때는 안보이지만 true일때는 로딩중이라는 것을 보여준다.
 
 ```jsx
 import { useState, useEffect } from 'react';
@@ -190,11 +191,17 @@ export default function AvailablePlaces({ onSelectPlace }) {
 }
 ```
 
+- fetching 관련 상태(state)를 추가한다.
+- 그리고 값을 가져올때 setIsFetching(true);로 true처리하여 로딩중이라는 것을 보여준후
+- setIsFetching(false)를 통해서 로딩이 끝나고 값을 출력되게 한다.
+
 # HTTP 에러 다루기
 
 - 다양한 경우에 에러가 발생할 수 있습니다.
 - 이를 생각해서 코드를 수정할 필요가 있음.
-- 
+- 이제부터 강의에서는 오류를 내보면서 코드 업데이트를 진행하게 된다.
+- 먼저 서버로부터 오류가 발생하게 되었다면 try_catch 문을 통해서 오류를 잡아내게 됩니다.
+- 이후 error 상태에서 setError을통해 값을 저장하고 errer 메세지가 보이게 하면 됩니다.
 
 ```jsx
 import { useState, useEffect } from 'react';
@@ -250,18 +257,65 @@ export default function AvailablePlaces({ onSelectPlace }) {
 }
 ```
 
+- 실제로 http://localhost:3000/places 값을 http://localhost:3000/placessss 이렇게 변경해서 테스트 해보면 오류가 나오는 것을 확인할 수 있습니다.
+
 # Fetch된 데이터 변환
 
 - 위도, 경도 정보를 불러와서 가까운 순으로 보여주기 위해서 데이터를 변환 시켜 보겠습니다.
+- 기존에 작성해봤던 navigator.geolocation.getCurrentPosition 함수를 사용합니다.
+```jsx
+      navigator.geolocation.getCurrentPosition((position) => {
+          const sortedPlaces = sortPlacesByDistance(
+            places,
+            position.coords.latitude,
+            position.coords.longitude
+          );
+          setAvailablePlaces(sortedPlaces);
+        });
+```
+- 기존과 동일하게 불러온 값을 세팅하면 되는데 추가적으로 하나를 넣어야합니다.
+- 네비게이터 역시 값이 리턴이 다 되어야 세팅이 완료가 되는 거기에 이 작업 까지 끝이나고 로딩이 마무리 되게 해야합니다.
+```jsx
+      navigator.geolocation.getCurrentPosition((position) => {
+          const sortedPlaces = sortPlacesByDistance(
+            places,
+            position.coords.latitude,
+            position.coords.longitude
+          );
+          setAvailablePlaces(sortedPlaces);
+          setIsFetching(false);
+        });
+```
+- 마지막 줄에 setIsFetching(false);를 추가하면 끝이 납니다.
 
 # 코드 추출 및 코드 구조 개선
 
-- 코
+- 코드를 정리 하기위해서 http.js를 만들어서 관리합니다.
+- fetchAvailablePlaces 함수를 만들어서 불러오려고 할때 이 함 수를 불러오게 하면 조금 더 깔끔한 코드가 됩니다.
 
+```jsx
+export async function fetchAvailablePlaces() {
+  const response = await fetch('http://localhost:3000/places');
+  const resData = await response.json();
+
+  if (!response.ok) {
+    throw new Error('Failed to fetch places');
+  }
+
+  return resData.places;
+}
+```
 # POST 요청으로 데이터 전송
 
 - 이제 장소를 클릭해서 원하는 장소를 저장합시다.
 - 그러려면 백엔드에 요청을 해야함!
+- http.js 에 update할 수 있는 함수를 만듭니다. updateUserPlaces
+- user-places에 보내야 하기에 http://localhost:3000/user-places 이렇게 작성합니다.
+- update하기 위해서 PUT을 이용하여 작업합니다.
+- body 속성을 추가하여 데이터를 보내는데 json 형식으로 보내기 위해서 JSON.stringify 함수를 사용합니다.
+- headers를 추가하고 application/json에 정의해서 백엔드로 요청을 합니다.
+- 완성이 되었다면 오류가 난 경우를 대비에서 코드를 작성해 줍니다.
+
 
 ```jsx
 export async function updateUserPlaces(places) {
@@ -280,15 +334,146 @@ export async function updateUserPlaces(places) {
 }
 ```
 
+```jsx
+  async function handleSelectPlace(selectedPlace) {
+    setUserPlaces((prevPickedPlaces) => {
+      if (!prevPickedPlaces) {
+        prevPickedPlaces = [];
+      }
+      if (prevPickedPlaces.some((place) => place.id === selectedPlace.id)) {
+        return prevPickedPlaces;
+      }
+      return [selectedPlace, ...prevPickedPlaces];
+    });
+
+    try {
+      await updateUserPlaces([selectedPlace, ...userPlaces]);
+    } catch (error) {
+      // ...
+    }
+  }
+```
+
 # 최적의 업데이트 방법
 
 - post 요청을 했을때 오류가 나는 경우 화면에 오류가 나서 안되고 있다는 것을 보여주면 좋다.
-- 그렇게 해야 최적의 업데이트라고 할 수 있따.
-- 
+- 그렇게 해야 최적의 업데이트라고 할 수 있다...
+- 상태에 똑같이 에러를 확인할 상태를 만들고 Modal이 나올 수 있게 해준다.
+
+```jsx
+import { useRef, useState, useCallback } from 'react';
+
+import Places from './components/Places.jsx';
+import Modal from './components/Modal.jsx';
+import DeleteConfirmation from './components/DeleteConfirmation.jsx';
+import logoImg from './assets/logo.png';
+import AvailablePlaces from './components/AvailablePlaces.jsx';
+import { updateUserPlaces } from './http.js';
+import Error from './components/Error.jsx';
+
+function App() {
+  const selectedPlace = useRef();
+
+  const [userPlaces, setUserPlaces] = useState([]);
+  const [errorUpdatingPlaces, setErrorUpdatingPlaces] = useState();
+
+  const [modalIsOpen, setModalIsOpen] = useState(false);
+
+  function handleStartRemovePlace(place) {
+    setModalIsOpen(true);
+    selectedPlace.current = place;
+  }
+
+  function handleStopRemovePlace() {
+    setModalIsOpen(false);
+  }
+
+  async function handleSelectPlace(selectedPlace) {
+    // await updateUserPlaces([selectedPlace, ...userPlaces]);
+
+    setUserPlaces((prevPickedPlaces) => {
+      if (!prevPickedPlaces) {
+        prevPickedPlaces = [];
+      }
+      if (prevPickedPlaces.some((place) => place.id === selectedPlace.id)) {
+        return prevPickedPlaces;
+      }
+      return [selectedPlace, ...prevPickedPlaces];
+    });
+
+    try {
+      await updateUserPlaces([selectedPlace, ...userPlaces]);
+    } catch (error) {
+      setUserPlaces(userPlaces);
+      setErrorUpdatingPlaces({
+        message: error.message || 'Failed to update places.',
+      });
+    }
+  }
+
+  const handleRemovePlace = useCallback(async function handleRemovePlace() {
+    setUserPlaces((prevPickedPlaces) =>
+      prevPickedPlaces.filter((place) => place.id !== selectedPlace.current.id)
+    );
+
+    setModalIsOpen(false);
+  }, []);
+
+  function handleError() {
+    setErrorUpdatingPlaces(null);
+  }
+
+  return (
+    <>
+      <Modal open={errorUpdatingPlaces} onClose={handleError}>
+        {errorUpdatingPlaces && (
+          <Error
+            title="An error occurred!"
+            message={errorUpdatingPlaces.message}
+            onConfirm={handleError}
+          />
+        )}
+      </Modal>
+
+      <Modal open={modalIsOpen} onClose={handleStopRemovePlace}>
+        <DeleteConfirmation
+          onCancel={handleStopRemovePlace}
+          onConfirm={handleRemovePlace}
+        />
+      </Modal>
+
+      <header>
+        <img src={logoImg} alt="Stylized globe" />
+        <h1>PlacePicker</h1>
+        <p>
+          Create your personal collection of places you would like to visit or
+          you have visited.
+        </p>
+      </header>
+      <main>
+        <Places
+          title="I'd like to visit ..."
+          fallbackText="Select the places you would like to visit below."
+          places={userPlaces}
+          onSelectPlace={handleStartRemovePlace}
+        />
+
+        <AvailablePlaces onSelectPlace={handleSelectPlace} />
+      </main>
+    </>
+  );
+}
+
+export default App;
+
+```
 
 # 데이터 삭제 (DELETE HTTP 요청)
 
-- 
+- 삭제도 결국 반복학습..
+- filter를 통해서 선택한 값을 제외하고 남기는 형식으로 코드를 구현!
+- 이후 에러도 생각해서 코드를 구현하면 끝!
+
 
 ```jsx
   const handleRemovePlace = useCallback(
