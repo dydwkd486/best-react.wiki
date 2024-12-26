@@ -65,5 +65,46 @@
 - 이제 어떤 모습인지, 코드로 확인해 봅시다!
 
 # 핵심 리덕스 개념 탐색하기
-- 
+- 리액트 프로젝트가 아닌 빈 폴더에서 시작 해보겠습니다.
+- redux-dome.js 파일을 만들고, npm init을 통해 기본적인 node.js를 위한 세팅을 합니다.
+- 그리고 redux 라이브러리를 설치 합니다. npm install redux 이렇게 터미널에 입력하면 됩니다.
+- import로 리덕스를 불러오는데 node js import 방법으로는 require('redux') 이렇게 작성해야한다.
+- 리덕스 라이브러리를 불러왔고, 여기에 저장소를 만들어합니다. -> createStore()를 호출하면 됩니다.
+- 이제 데이터를 관리해야하기에 리듀서 함수를 추가해서 상태를 만들어 봅시다. -> countReducer라는 함수를 만듭니다.
+  - 함수는 2개의 파라미터를 받고, 하나는 기존 상태와 나머지 하나는 발송된 액션이 됩니다.
+  - 보통 state, action으로 매개변수 이름을 작성합니다.
+  - return을 통해서 counter값으로 1을 추가하게 세팅하였습니다.
+- 이 countReducer 함수를 createStore()에 넣어서 저장소에 세팅합니다.
+- 이제 저장된 저장소에서 counter 값을 불러와야하기에 불러오는 리듀서 함수가 필요합니다.
+  - getState() 함수를 호출하여 최신 상태를 받아온다.
+  - store의 subscribe 메소드를 통해서 리듀서 함수를 불러와봅시다.
+  - 처음에 실행이 안되는데 저장소에 counter 가 없었기때문이다. 초기값을 추가하면 이 부분은 해결된다.
+- 이제 액션을 통해서 발송하고 저장소에 상태가 바뀌게 해봅시다.
+  - dispatch 메소드를 통해서 액선을 발송합니다.
+  - 액션은 식별자 역할을 하는 타입 프로퍼티를 가진 자바스크립트 객체 입니다.
+- 이렇게 간단하게 데이터 저장소를 만들고, 저장소에 데이터를 만들고, 불러오고, 변경하는 것을 해봤습니다.
+- 이제 좀더 자세히 알아 봅시다.
+```
+const redux = require('redux');
+
+const counterReducer = (state = {counter:0}, action) => {
+    return {
+        counter : state.counter + 1
+    };
+};
+
+count store = redux.createStore(counterReducer);
+
+const counterSubscriber = () => {
+    const latestState= store.getState();
+    console.log(latestState);
+}
+
+store.subscribe(counterSubscriber);
+
+store.dispatch({type:'increment'});
+
+```
+
+
 
