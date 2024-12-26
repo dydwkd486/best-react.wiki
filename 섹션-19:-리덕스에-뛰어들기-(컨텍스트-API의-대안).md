@@ -106,5 +106,121 @@ store.dispatch({type:'increment'});
 
 ```
 
+# 더 많은 리덕스 기본 사항
 
+- 지금은 액션에 타입을 "increment" 으로 해놓았지만 사용은 안하고 있었고 증가하게 되어있음.
+- 실제로 increment일때만 증가하게 바뀌려면?
 
+```
+const redux = require('redux');
+
+const counterReducer = (state = {counter:0}, action) => {
+    if (action.type === 'increment'){
+        return {
+            counter : state.counter + 1
+        };
+    }
+    return state;
+};
+
+count store = redux.createStore(counterReducer);
+
+const counterSubscriber = () => {
+    const latestState= store.getState();
+    console.log(latestState);
+}
+
+store.subscribe(counterSubscriber);
+
+store.dispatch({type:'increment'});
+
+```
+- 위와 같이 작성해야한다.
+- 이제 반대로 감소하는 액션을 만들어 봅시다.
+
+```
+const redux = require('redux');
+
+const counterReducer = (state = {counter:0}, action) => {
+    if (action.type === 'increment'){
+        return {
+            counter : state.counter + 1
+        };
+    }
+    if (action.type === 'decrement'){
+        return {
+            counter : state.counter - 1
+        };
+    }
+    return state;
+};
+
+count store = redux.createStore(counterReducer);
+
+const counterSubscriber = () => {
+    const latestState= store.getState();
+    console.log(latestState);
+}
+
+store.subscribe(counterSubscriber);
+
+store.dispatch({type:'increment'});
+store.dispatch({type:'decrement'});
+
+```
+- 이제는 리액트 앱에서 리덕스를 사용하는 법을 배워봅시다.
+
+# 새 프로젝트 준비하기
+- 프로젝트 파일을 제공해 주는데 이것을 세팅하면 끝이 압니다~!
+
+# 리액트용 리덕스 스토어 만들기
+- 리덕스 스토어를 만들어 봅시다.
+- 꼭 이렇게 할 필요는 없지만 src 폴더에 store 폴더를 만들어서 리덕스 관련 코드 파일을 관리합니다.
+- 폴더안에 index.js 파일을 만듭니다. 이름은 꼭 이걸로 할 필요는 없습니다.
+- index.js 파일에 리덕스 로직을 저장할 것입니다.
+  - 스토어를 만들고, 리듀서를 만들 것입니다.
+```
+import { createStore } from 'redux';
+
+const counterReducer = (state = { counter: 0 }, action) => {
+  if (action.type === 'increment') {
+    return {
+      counter: state.counter + 1,
+    };
+  }
+
+  if (action.type === 'decrement') {
+    return {
+      counter: state.counter - 1,
+    };
+  }
+
+  return state;
+};
+
+const store = createStore(counterReducer);
+
+export default store;
+```
+- 이렇게 리덕스 스토어를 제공해야합니다. 
+
+# 스토어 제공하기
+- 어떻게 제공을 할까?
+- 보통 앱 전체를 렌더링하는 index.js 파일로 가면 최상단의 컴포넌트인 App이 있습니다.
+- 여기에 Provider를 감싸서 저장소를 알려줄수있습니다.
+- 추가로 store 폴더에 만든 index.js를 Provider에 연결해주면 됩니다.
+```
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(
+  <Provider store={store}>
+    <App />
+  </Provider>
+);
+```
+- 이제 저장소에서 데이터를 받을 수 있게 하였고, 구독, 액션을 발송할 수 있게 해봅시다!
+
+# 리액트 컴포넌트에서 리덕스 데이터 사용하기
+- 
+
+# 내부 컴포넌트에서 Action을 Dispatch하기
+- 
