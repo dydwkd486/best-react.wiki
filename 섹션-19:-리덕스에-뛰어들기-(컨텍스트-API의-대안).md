@@ -223,4 +223,265 @@ root.render(
 - 
 
 # 내부 컴포넌트에서 Action을 Dispatch하기
+
+- 증가, 감소 버튼을 만들고 이버튼을 클릭할때 counter가 증가, 감소 하게 해보자.
+- 이때 useDispatch 훅을 사용한다.
+- 증가 감소 관련 핸들을 만들고 dispatch에 타입을 설명하여 연결한다.
+- onClick에 같이 연결시키면 설정이 끝이나고 실제 화면에도 적용이 되는 것을 확인 할 수 있다.
+
+```
+import { useSelector, useDispatch } from 'react-redux';
+
+import classes from './Counter.module.css';
+
+const Counter = () => {
+  const dispatch = useDispatch();
+  const counter = useSelector(state => state.counter);
+
+  const incrementHandler = () => {
+    dispatch({ type: 'increment' });
+  };
+
+  const decrementHandler = () => {
+    dispatch({ type: 'decrement' });
+  };
+
+  const toggleCounterHandler = () => {};
+
+  return (
+    <main className={classes.counter}>
+      <h1>Redux Counter</h1>
+      <div className={classes.value}>{counter}</div>
+      <div>
+        <button onClick={incrementHandler}>Increment</button>
+        <button onClick={decrementHandler}>Decrement</button>
+      </div>
+      <button onClick={toggleCounterHandler}>Toggle Counter</button>
+    </main>
+  );
+};
+
+export default Counter;
+```
+
+# 클래스 기반 컴포넌트가 있는 리덕스
+
+- 클래스 기반 컴포넌트에 관해 간략하게 설명할것임.
+- 요즘은 함수 컴포넌트를 많이 사용함. 그래도 클래스 컴포넌트를 사용하는 프로젝트가 많이 있음.
+- 훅을 사용해서 작업을 했는데 훅을 사용할 수 없음.
+```
+const mapStateToProps = state => {
+  return {
+    counter: state.counter
+  };
+}
+
+const mapDispatchToProps = dispatch => {
+  return {
+    increment: () => dispatch({ type: 'increment' }),
+    decrement: () => dispatch({ type: 'decrement' }),
+  }
+};
+
+export default connect(mapStateToProps, mapDispatchToProps)(Counter);
+```
+
+
+```
+class Counter extends Component {
+  incrementHandler() {
+    this.props.increment();
+  }
+
+  decrementHandler() {
+    this.props.decrement();
+  }
+
+  toggleCounterHandler() {}
+
+  render() {
+    return (
+      <main className={classes.counter}>
+        <h1>Redux Counter</h1>
+        <div className={classes.value}>{this.props.counter}</div>
+        <div>
+          <button onClick={this.incrementHandler.bind(this)}>Increment</button>
+          <button onClick={this.decrementHandler.bind(this)}>Decrement</button>
+        </div>
+        <button onClick={this.toggleCounterHandler}>Toggle Counter</button>
+      </main>
+    );
+  }
+}
+```
+- 보고 대충 따라 했는데 이해하기 어려웠음..
+
+# 작업에 페이로드 연결하기
+- 지금까지 action만 간단하게 보내봤었음. 타입만 있었지 다른 것은 없었음.
+- 실제로 사용하면 다른 것들을 추가로 전달하는 action을 만들어 보고 싶을거임.
+- 이번에 5씩 증가하는 버튼을 만들어 보자!
+  - 간단하게 5가 증가하는 타입을 만들어 볼 수 있음. -> 다만 이것은 확장성을 고려하지 않은 거임
+  - 우리가 지원하고 싶은 모든 가능한 값을 예츨 할 수 없음.
+  - 이를 위해서 action에서 값을 넘겨 받으면 되는데 예를 들어 amount를 입력하여 증가 시킬 수 있음.
+  - dispatch에서 amount에 5라는 값을 타입과 같이 넘겨 주면 된다.
+
+```javascript
+import { createStore } from 'redux';
+
+const counterReducer = (state = { counter: 0 }, action) => {
+  if (action.type === 'increment') {
+    return {
+      counter: state.counter + 1,
+    };
+  }
+
+  if (action.type === 'increase') {
+    return {
+      counter: state.counter + action.amount,
+    };
+  }
+
+  if (action.type === 'decrement') {
+    return {
+      counter: state.counter - 1,
+    };
+  }
+
+  return state;
+};
+
+const store = createStore(counterReducer);
+
+export default store;
+
+  const increaseHandler = () => {
+    dispatch({ type: 'increase', amount: 10 });
+  };
+
+```
+- 이렇게 하면 버튼을 통해 10씩 증가하는 버튼으로 변경도 쉽게 할 수 있다.
+
+# 여러 State 속성 작업하기
+
+- 지금까지 싱글 카운터 벨류로만 작업을 함.
+- 이제 다른 value값도 만들어서 작업을 해봅시다.
+- 토글 카운터 버튼을 클릭하면 카운터가 사라지고 다시 클릭하면 나타나게 해봅시다.
+- 원래는 리덕스가 아닌 useState로 관리할 것임. 왜? 카운터가 보이거나 숨기는건 이 컴포넌트에서만 관심이 있는 것이기 때문!
+- 다만, 지금은 연습하는 것이기에 리덕스로 해봐요 찡긋
+- 먼저 초기 상태에 showCounter를 true로 만들어 줍니다. 이를 initialState 상수로 따로 관리하죠
+- 증가, 감소에서는 state의 showCounter값을 그대로 가게 합니다.
+- 다만 toggle이라는 타입이 오면 showCounter값이 false가 될 수 있게 해주면 됩니다.
+- useSelector에 toggleCountHandler를 만들고 온클릭에 연결시켜주면 됩니다.
+
+```
+import { createStore } from 'redux';
+
+const initialState = { counter: 0, showCounter: true };
+
+const counterReducer = (state = initialState, action) => {
+  if (action.type === 'increment') {
+    return {
+      counter: state.counter + 1,
+      showCounter: state.showCounter
+    };
+  }
+
+  if (action.type === 'increase') {
+    return {
+      counter: state.counter + action.amount,
+      showCounter: state.showCounter
+    };
+  }
+
+  if (action.type === 'decrement') {
+    return {
+      counter: state.counter - 1,
+      showCounter: state.showCounter
+    };
+  }
+
+  if (action.type === 'toggle') {
+    return {
+      showCounter: !state.showCounter,
+      counter: state.counter
+    };
+  }
+
+  return state;
+};
+
+const store = createStore(counterReducer);
+
+export default store;
+```
+
+```
+import { useSelector, useDispatch } from 'react-redux';
+
+import classes from './Counter.module.css';
+
+const Counter = () => {
+  const dispatch = useDispatch();
+  const counter = useSelector((state) => state.counter);
+  const show = useSelector((state) => state.showCounter);
+
+  const incrementHandler = () => {
+    dispatch({ type: 'increment' });
+  };
+
+  const increaseHandler = () => {
+    dispatch({ type: 'increase', amount: 10 });
+  };
+
+  const decrementHandler = () => {
+    dispatch({ type: 'decrement' });
+  };
+
+  const toggleCounterHandler = () => {
+    dispatch({ type: 'toggle' });
+  };
+
+  return (
+    <main className={classes.counter}>
+      <h1>Redux Counter</h1>
+      {show && <div className={classes.value}>{counter}</div>}
+      <div>
+        <button onClick={incrementHandler}>Increment</button>
+        <button onClick={increaseHandler}>Increase by 10</button>
+        <button onClick={decrementHandler}>Decrement</button>
+      </div>
+      <button onClick={toggleCounterHandler}>Toggle Counter</button>
+    </main>
+  );
+};
+
+export default Counter;
+```
+- 이런식으로 다른 value를 관리할 수 있음!
+
+# 리덕스 State를 올바르게 사용하는 방법
+- Redux가 기존의 state를 대체하는 데 사용하는 완전히 새로운 객체인 새 snapshot을 항상 반환해야 합니다.
+- 중요한것은 기존 state와 병합되지 않고, 기존state를 덮어 쓴다는 것!
+- 그렇다면 counter에 엑세스하여 증가시키면 안되나? -> 이렇게 하면 동작은 잘함. 하지만 하면 안됨 -> 이유는 객체와 배열은 자바스크립트에서 참조 값이기때문에 뜻하지않게 기존의 state를 재정의하거나 변경하기 쉽기때문!
+  - 이로인해서 예측 불가능한 동작이 발생하고 디버깅하는데 어려움을 겪을 수 있음.
+  - 버그가 발생하지 않더라도 state 동기화되지 않는 더 큰 애플리케이션에서 예기치 않은 부작용이 생길 수 있음.
+  - 갑자기 UI가 더이상 state를 정확히 반영하지 않을 수 있음.
+- **간단한 규칙인 state를 변형시키지 않는 다는 것을 명심하기!**
+- **중첩된 객체를 복사하거나 삭제할 때는 항상 새로운 객체를 반환 하기**
+
+# 리덕스 도전과제 및 리덕스 툴킷 소개
+- 간단하게 기초를 배워보았고 리덕스를 올바르게 사용하려면 더 복잡해 진다고함.
+- 이제 설정하고 관리하기가 조금더 쉬운 방법을 알려준다고함.
+- 이걸하기 전에 현재까지 배운것을 토대로 몇가지 문제점을 알아봅시다.
+  - 애플리케이션의 규모가 커질수록 관리해야하는 리덕스의 상태가 늘어납니다. 이때 액션 타입에 문제가 생깁니다.
+    - 액션의 타입은 식별자를 말하며, 오타가 나면안됩니다.
+    - 또한 여러 개발자가 작업을 하기에 서로 다른 액션을 만드는데 이게 겹치는 경우가 생겨 충돌이 발생할 수 있습니다.
+    - 이런 식발자들을 한 번 정의해놓고, 정의한 이름을 사용하면 좋음! -> 자바스크립트를 이용하면 가능함!
+  - 저희가 여기서 관리하는 데이터의 양과 관련 있음.
+    - 데이터와 상태가 많을 수록 상태 객체도 점점 커지고 모든 상태 속성을 유지하기 위해서 계속 관리해줘야함.
+    - 또한 리듀서 함수의 길이가 점점 길어짐. -> 이러다 유지할 수 없을 만큼 리덕스 파일이 거대해 질 수 있음. -> 이건 리액트 컨택스트와 같은 단점.
+    - 상태의 변경 불가성과 관련이 있는데 항상 새로운 상태 스냅숏을 반환해야한다는 것!, 이미 존재하는 상태를 함부로 바꾸면 안된다는 것!
+- 식별자에 오타를 내기 싫다면 상수로 만들어서 하는 방법이 있고, redux toolkit을 이용하여 리덕스를 더 편하게 작동할 수 있게 할 수 있음.
+
+# State 슬라이스 추가하기
 - 
